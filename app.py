@@ -1,19 +1,6 @@
-"""
-====================================================================================================
-PYTHON QA CHATBOT - FRONTEND USER INTERFACE (STREAMLIT)
-====================================================================================================
-Frontend Presentation Layer decoupled from the Backend Engine.
-Imports services, models, and analytics from backend.py.
-====================================================================================================
-"""
-
 import streamlit as st
 import time
 from backend import get_backend_service, QueryResponse
-
-# ==================================================================================================
-# 1. PAGE CONFIGURATION & STYLING
-# ==================================================================================================
 
 st.set_page_config(
     page_title="Python QA Chatbot",
@@ -22,10 +9,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for modern visual design
 st.markdown("""
 <style>
-    /* Main titles and headers */
     .main-header {
         font-size: 2.2rem;
         font-weight: 700;
@@ -37,7 +22,6 @@ st.markdown("""
         color: #64748b;
         margin-bottom: 1.2rem;
     }
-    /* Badges */
     .badge-confidence {
         display: inline-block;
         padding: 0.2rem 0.6rem;
@@ -70,7 +54,6 @@ st.markdown("""
         margin-right: 0.5rem;
         margin-bottom: 0.5rem;
     }
-    /* Stat cards */
     .metric-card {
         background-color: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -91,15 +74,8 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-
-# ==================================================================================================
-# 2. STATE MANAGEMENT & BACKEND SERVICE SINGLETON
-# ==================================================================================================
-
-# Initialize backend service singleton
 service = get_backend_service()
 
-# Session state initialization
 if "session_id" not in st.session_state:
     st.session_state.session_id = "streamlit_session_1"
 
@@ -114,11 +90,6 @@ if "messages" not in st.session_state:
             "latency": 0.0
         }
     ]
-
-
-# ==================================================================================================
-# 3. SIDEBAR CONTROLS & SPECIFICATIONS
-# ==================================================================================================
 
 with st.sidebar:
     st.title("🐍 Python QA Chatbot")
@@ -181,15 +152,9 @@ with st.sidebar:
         ]
         st.rerun()
 
-
-# ==================================================================================================
-# 4. MAIN CHAT AREA
-# ==================================================================================================
-
 st.markdown('<div class="main-header">🐍 Python Programming QA Assistant</div>', unsafe_allow_html=True)
 st.markdown('<div class="sub-header">Ask questions in plain English to get concise explanations and code snippets.</div>', unsafe_allow_html=True)
 
-# Quick Suggestion Chips
 st.markdown("##### 💡 Suggested Topics:")
 col1, col2, col3, col4 = st.columns(4)
 with col1:
@@ -207,11 +172,9 @@ with col4:
 
 st.markdown("---")
 
-# Render Message History
 for msg in st.session_state.messages:
     avatar_icon = "🧑‍💻" if msg["role"] == "user" else "🐍"
     with st.chat_message(msg["role"], avatar=avatar_icon):
-        # Render assistant metadata badges
         if msg["role"] == "assistant":
             badges_html = ""
             if msg.get("category") and msg["category"] not in ("Welcome", "Conversation"):
@@ -230,12 +193,6 @@ for msg in st.session_state.messages:
         if msg.get("code"):
             st.code(msg["code"], language="python")
 
-
-# ==================================================================================================
-# 5. USER INPUT HANDLING & INFERENCE
-# ==================================================================================================
-
-# Check if a chip button was clicked
 user_query = st.chat_input("Ask a Python question (e.g., 'What is a generator?', 'How does memory management work?')...")
 
 if "temp_prompt" in st.session_state and st.session_state.temp_prompt:
@@ -243,7 +200,6 @@ if "temp_prompt" in st.session_state and st.session_state.temp_prompt:
     st.session_state.temp_prompt = None
 
 if user_query:
-    # 1. Add user query to chat history
     st.session_state.messages.append({
         "role": "user",
         "content": user_query
@@ -251,17 +207,14 @@ if user_query:
     with st.chat_message("user", avatar="🧑‍💻"):
         st.markdown(user_query)
 
-    # 2. Call backend service for processing
     response: QueryResponse = service.process_query(
         user_query=user_query,
         session_id=st.session_state.session_id
     )
 
-    # 3. Format response content
     if response.type == "match":
         bot_text = response.answer
         bot_code = response.code_example or ""
-        # If suggestions exist, append subtle related topics
         if response.suggestions:
             sugg_str = "\n".join([f"- *{s}*" for s in response.suggestions])
             bot_text += f"\n\n**Related Questions:**\n{sugg_str}"
@@ -273,7 +226,6 @@ if user_query:
         bot_text = response.answer
         bot_code = response.code_example or ""
 
-    # 4. Save to session state
     st.session_state.messages.append({
         "role": "assistant",
         "content": bot_text,
@@ -283,7 +235,6 @@ if user_query:
         "latency": response.response_time_ms
     })
 
-    # 5. Render assistant response immediately
     with st.chat_message("assistant", avatar="🐍"):
         badges_html = ""
         if response.category and response.category not in ("Welcome", "Conversation"):

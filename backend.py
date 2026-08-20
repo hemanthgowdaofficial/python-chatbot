@@ -1,20 +1,3 @@
-"""
-====================================================================================================
-PYTHON QA CHATBOT - BACKEND ARCHITECTURE & NLP RETRIEVAL ENGINE
-====================================================================================================
-Architecture & Job Requirements Addressed:
-1. Separation of Concerns: Decoupled backend business logic, NLP engine, and data models from UI.
-2. Data Layer: Strongly typed dataclasses for KnowledgeItems, Queries, Responses, and Analytics.
-3. Advanced NLP Retrieval: Inverted index TF-IDF vectorizer, Cosine Similarity, Jaccard Keyword Boost,
-   Levenshtein typo-tolerance, and O(1) Exact Alias Indexing.
-4. Comprehensive Knowledge Base: 16+ core Python topics (Basics, OOP, Concurrency, GIL, AsyncIO, etc.).
-5. Conversational Intent Engine: Handles greetings, identity, capabilities, thanks, and graceful fallbacks.
-6. Session & History Management: Tracks multi-turn conversational state per session.
-7. Performance & Analytics Engine: Sub-millisecond latency tracking, confidence distributions, query logging.
-8. REST API Ready: Optional FastAPI integration for production client-server architecture.
-====================================================================================================
-"""
-
 import time
 import math
 import re
@@ -23,21 +6,14 @@ import logging
 from dataclasses import dataclass, field, asdict
 from typing import List, Dict, Tuple, Any, Optional, Set
 
-# Configure structured logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
 logger = logging.getLogger("PythonQAChatbot.Backend")
 
-
-# ==================================================================================================
-# 1. DATA SCHEMAS & DOMAIN MODELS
-# ==================================================================================================
-
 @dataclass
 class KnowledgeItem:
-    """Represents a single technical entry in the Knowledge Repository."""
     id: int
     category: str
     question: str
@@ -45,27 +21,23 @@ class KnowledgeItem:
     keywords: List[str] = field(default_factory=list)
     answer: str = ""
     code_example: str = ""
-    difficulty: str = "Intermediate"  # Beginner | Intermediate | Advanced
+    difficulty: str = "Intermediate"
     tags: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
-
 @dataclass
 class QueryRequest:
-    """Incoming user query envelope."""
     query: str
     session_id: str = "default_session"
     user_id: Optional[str] = None
     min_confidence: float = 0.20
     top_k_suggestions: int = 3
 
-
 @dataclass
 class QueryResponse:
-    """Structured response payload returned by the NLP engine."""
-    type: str  # 'match' | 'greeting' | 'fallback' | 'no_match'
+    type: str
     answer: str
     confidence: float
     question: Optional[str] = None
@@ -80,21 +52,17 @@ class QueryResponse:
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
-
 @dataclass
 class ChatMessage:
-    """Represents a conversational message in history."""
-    role: str  # 'user' | 'assistant' | 'system'
+    role: str
     content: str
     code: Optional[str] = None
     confidence: Optional[float] = None
     category: Optional[str] = None
     timestamp: float = field(default_factory=time.time)
 
-
 @dataclass
 class AnalyticsSummary:
-    """System-wide performance and query metrics."""
     total_queries: int
     successful_matches: int
     fallback_queries: int
@@ -104,11 +72,6 @@ class AnalyticsSummary:
     average_latency_ms: float
     top_categories: Dict[str, int]
     recent_activity_count: int
-
-
-# ==================================================================================================
-# 2. COMPREHENSIVE KNOWLEDGE REPOSITORY (16+ Core Python Topics)
-# ==================================================================================================
 
 DEFAULT_PYTHON_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
     {
@@ -638,13 +601,7 @@ DEFAULT_PYTHON_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
     }
 ]
 
-
-# ==================================================================================================
-# 3. KNOWLEDGE BASE REPOSITORY (Data Access & Management Layer)
-# ==================================================================================================
-
 class KnowledgeRepository:
-    """Manages knowledge item storage, retrieval, filtering, and indexing."""
 
     def __init__(self, initial_data: Optional[List[Dict[str, Any]]] = None):
         raw_items = initial_data or DEFAULT_PYTHON_KNOWLEDGE_BASE
@@ -685,13 +642,7 @@ class KnowledgeRepository:
     def count(self) -> int:
         return len(self._items)
 
-
-# ==================================================================================================
-# 4. CONVERSATIONAL INTENT HANDLER
-# ==================================================================================================
-
 class ConversationalIntentEngine:
-    """Classifies and fulfills conversational, meta, and non-technical user queries."""
 
     INTENT_RESPONSES: Dict[str, str] = {
         "hi": "👋 **Hello!** I'm your dedicated Python QA Assistant. Ask me anything about Python syntax, OOP, data structures, or advanced concepts!",
@@ -723,17 +674,13 @@ class ConversationalIntentEngine:
 
     @classmethod
     def match(cls, clean_text: str) -> Optional[str]:
-        """Checks for direct or substring conversational intent match."""
-        # 1. Exact match
         if clean_text in cls.INTENT_RESPONSES:
             return cls.INTENT_RESPONSES[clean_text]
 
-        # 2. Punctuation stripped match
         normalized = re.sub(r"[^a-zA-Z0-9\s]", "", clean_text).strip()
         if normalized in cls.INTENT_RESPONSES:
             return cls.INTENT_RESPONSES[normalized]
 
-        # 3. Simple leading intent checks
         if clean_text.startswith(("hi ", "hello ", "hey ", "thanks ")):
             first_word = clean_text.split()[0]
             if first_word in cls.INTENT_RESPONSES:
@@ -741,21 +688,7 @@ class ConversationalIntentEngine:
 
         return None
 
-
-# ==================================================================================================
-# 5. ADVANCED NLP & RETRIEVAL MATCHING ENGINE
-# ==================================================================================================
-
 class NLPQAEngine:
-    """
-    Production-grade NLP Vector Space Matching Engine implementing:
-    - Text Tokenization & Stopword Filtering
-    - Character-level Levenshtein / Jaccard Typo Tolerance
-    - TF-IDF Document Indexing with Inverted Vectors
-    - Cosine Similarity & Keyword Overlap Hybrid Scoring
-    - O(1) Exact Alias Hashing
-    - Confidence Thresholding & Dynamic Suggestion Ranking
-    """
 
     STOPWORDS: Set[str] = {
         "a", "about", "above", "after", "again", "all", "am", "an", "and", "any", "are",
@@ -780,26 +713,22 @@ class NLPQAEngine:
         self.doc_tokens: List[List[str]] = []
         self.idf: Dict[str, float] = {}
         self.tfidf_matrix: List[Dict[str, float]] = []
-        self.alias_map: Dict[str, int] = {}  # O(1) alias to index lookup
+        self.alias_map: Dict[str, int] = {}
         self.rebuild_index()
 
     def tokenize(self, text: str) -> List[str]:
-        """Normalizes and extracts alphanumeric and Python special symbol tokens."""
         text = text.lower()
-        # Keep tokens like *args, **kwargs, __init__, __str__
         cleaned = re.sub(r"[^a-zA-Z0-9_*]", " ", text)
         tokens = cleaned.split()
         return [t for t in tokens if len(t) > 1 and t not in self.STOPWORDS]
 
     def _levenshtein_similarity(self, s1: str, s2: str) -> float:
-        """Computes normalized Levenshtein similarity for typo tolerance."""
         if s1 == s2:
             return 1.0
         len1, len2 = len(s1), len(s2)
         if len1 == 0 or len2 == 0:
             return 0.0
 
-        # Matrix dynamic programming
         dp = [[0] * (len2 + 1) for _ in range(len1 + 1)]
         for i in range(len1 + 1):
             dp[i][0] = i
@@ -810,9 +739,9 @@ class NLPQAEngine:
             for j in range(1, len2 + 1):
                 cost = 0 if s1[i - 1] == s2[j - 1] else 1
                 dp[i][j] = min(
-                    dp[i - 1][j] + 1,       # deletion
-                    dp[i][j - 1] + 1,       # insertion
-                    dp[i - 1][j - 1] + cost # substitution
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost
                 )
 
         distance = dp[len1][len2]
@@ -820,19 +749,16 @@ class NLPQAEngine:
         return 1.0 - (distance / max_len)
 
     def rebuild_index(self) -> None:
-        """Builds inverted TF-IDF matrix and alias lookup map."""
         self.items = self.repository.get_all()
         self.documents = []
         self.doc_tokens = []
         self.alias_map = {}
 
         for idx, item in enumerate(self.items):
-            # Index exact aliases
             self.alias_map[item.question.strip().lower()] = idx
             for alias in item.aliases:
                 self.alias_map[alias.strip().lower()] = idx
 
-            # Combine textual representations with weighted emphasis
             combined_text = (
                 f"{item.question} " * 3 +
                 " ".join(item.aliases) * 2 + " " +
@@ -844,25 +770,21 @@ class NLPQAEngine:
             self.documents.append(combined_text)
             self.doc_tokens.append(tokens)
 
-        # Calculate Document Frequencies (DF)
         num_docs = len(self.documents)
         df: Dict[str, int] = {}
         for tokens in self.doc_tokens:
             for token in set(tokens):
                 df[token] = df.get(token, 0) + 1
 
-        # Smooth Inverse Document Frequency (IDF)
         self.idf = {
             token: math.log((num_docs + 1.0) / (count + 1.0)) + 1.0
             for token, count in df.items()
         }
 
-        # Build Normalized TF-IDF Vectors
         self.tfidf_matrix = [self._vectorize(tokens) for tokens in self.doc_tokens]
         logger.info(f"NLP Engine indexed {num_docs} items with vocabulary size {len(self.idf)}")
 
     def _vectorize(self, tokens: List[str]) -> Dict[str, float]:
-        """Creates an L2-normalized TF-IDF vector."""
         tf: Dict[str, float] = {}
         for t in tokens:
             tf[t] = tf.get(t, 0) + 1.0
@@ -878,7 +800,6 @@ class NLPQAEngine:
         return {t: w / norm for t, w in vector.items()}
 
     def _cosine_similarity(self, vec1: Dict[str, float], vec2: Dict[str, float]) -> float:
-        """Calculates cosine similarity between two sparse vectors."""
         score = 0.0
         for term, weight in vec1.items():
             if term in vec2:
@@ -886,11 +807,9 @@ class NLPQAEngine:
         return score
 
     def search(self, user_query: str, min_confidence: float = 0.20, top_k: int = 3) -> QueryResponse:
-        """Executes full NLP retrieval pipeline against user query."""
         start_time = time.perf_counter()
         clean_query = user_query.strip().lower()
 
-        # Phase 1: Handle Conversational Intents
         canned_response = ConversationalIntentEngine.match(clean_query)
         if canned_response:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
@@ -903,7 +822,6 @@ class NLPQAEngine:
                 response_time_ms=round(elapsed_ms, 2)
             )
 
-        # Phase 2: Exact Alias Fast-Path (O(1))
         if clean_query in self.alias_map:
             match_idx = self.alias_map[clean_query]
             matched_item = self.items[match_idx]
@@ -923,7 +841,6 @@ class NLPQAEngine:
                 response_time_ms=round(elapsed_ms, 2)
             )
 
-        # Phase 3: Tokenization & Vector Space Search
         query_tokens = self.tokenize(user_query)
         if not query_tokens:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
@@ -937,18 +854,15 @@ class NLPQAEngine:
 
         query_vec = self._vectorize(query_tokens)
 
-        # Phase 4: Hybrid Scoring (Cosine Similarity + Keyword Jaccard + Typo Tolerance)
         scored_candidates: List[Tuple[int, float]] = []
         for idx, doc_vec in enumerate(self.tfidf_matrix):
             cos_sim = self._cosine_similarity(query_vec, doc_vec)
 
-            # Keyword Jaccard Overlap
             kb_keywords = set(self.items[idx].keywords)
             query_set = set(query_tokens)
             overlap_count = len(query_set & kb_keywords)
             keyword_boost = 0.15 * (overlap_count / max(len(query_set), 1))
 
-            # Fuzzy Typo Check for short single/double token queries
             fuzzy_boost = 0.0
             for q_tok in query_tokens:
                 for kw in self.items[idx].keywords:
@@ -963,7 +877,6 @@ class NLPQAEngine:
         best_idx, best_score = scored_candidates[0]
         elapsed_ms = (time.perf_counter() - start_time) * 1000
 
-        # Phase 5: Confidence Thresholding & Response Packaging
         if best_score >= min_confidence:
             best_item = self.items[best_idx]
             related_questions = [
@@ -992,13 +905,7 @@ class NLPQAEngine:
                 response_time_ms=round(elapsed_ms, 2)
             )
 
-
-# ==================================================================================================
-# 6. SESSION & CONVERSATION HISTORY MANAGER
-# ==================================================================================================
-
 class SessionManager:
-    """Tracks multi-turn conversation sessions and message buffers."""
 
     def __init__(self):
         self._sessions: Dict[str, List[ChatMessage]] = {}
@@ -1030,13 +937,7 @@ class SessionManager:
             )
         ]
 
-
-# ==================================================================================================
-# 7. ANALYTICS & PERFORMANCE MONITOR
-# ==================================================================================================
-
 class AnalyticsEngine:
-    """Monitors chatbot performance, match metrics, latency, and query patterns."""
 
     def __init__(self):
         self._logs: List[Dict[str, Any]] = []
@@ -1094,15 +995,7 @@ class AnalyticsEngine:
             recent_activity_count=min(10, total)
         )
 
-
-# ==================================================================================================
-# 8. HIGH-LEVEL UNIFIED BACKEND SERVICE (Facade Pattern)
-# ==================================================================================================
-
 class ChatbotBackendService:
-    """
-    Main Service Facade providing a unified API for the Frontend (Streamlit / REST API).
-    """
 
     def __init__(self, custom_kb: Optional[List[Dict[str, Any]]] = None):
         self.repository = KnowledgeRepository(custom_kb)
@@ -1112,14 +1005,11 @@ class ChatbotBackendService:
         logger.info("ChatbotBackendService initialized successfully.")
 
     def process_query(self, user_query: str, session_id: str = "default_session") -> QueryResponse:
-        """Processes a natural language query and records analytics."""
         response = self.nlp_engine.search(user_query)
         response.session_id = session_id
 
-        # Record into analytics
         self.analytics.record_query(user_query, response, session_id)
 
-        # Update session history
         self.session_manager.append_message(
             session_id=session_id,
             message=ChatMessage(role="user", content=user_query)
@@ -1161,21 +1051,13 @@ class ChatbotBackendService:
             "timestamp": time.time()
         }
 
-
-# Singleton instance accessor for easy import across modules
 _service_instance: Optional[ChatbotBackendService] = None
 
 def get_backend_service() -> ChatbotBackendService:
-    """Returns singleton instance of the ChatbotBackendService."""
     global _service_instance
     if _service_instance is None:
         _service_instance = ChatbotBackendService()
     return _service_instance
-
-
-# ==================================================================================================
-# 9. OPTIONAL REST API INTEGRATION (FastAPI)
-# ==================================================================================================
 
 try:
     from fastapi import FastAPI, HTTPException
@@ -1214,15 +1096,9 @@ try:
         return get_backend_service().get_analytics()
 
 except ImportError:
-    api_app = None  # FastAPI is optional; pure Python backend works out-of-the-box
-
-
-# ==================================================================================================
-# 10. CLI INTERACTIVE RUNNER & SELF-TEST SUITE
-# ==================================================================================================
+    api_app = None
 
 def run_self_tests():
-    """Runs automated verification tests on NLP retrieval and latency."""
     print("=" * 70)
     print("[*] RUNNING BACKEND UNIT & RETRIEVAL VERIFICATION TESTS")
     print("=" * 70)
@@ -1252,7 +1128,6 @@ def run_self_tests():
     print("=" * 70)
     print(f"Test Summary: {passed}/{len(test_cases)} Passed | Health: {service.health_check()}")
     print("=" * 70)
-
 
 if __name__ == "__main__":
     import sys
